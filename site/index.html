@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tenor+Sans&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111413);--ink:light-dark(#1c1b19,#efece6);--mut:light-dark(#5f5a53,#a9a39a);--line:light-dark(#e5dfd5,#2e3331);--card:light-dark(#fff,#181c1b);--sand:light-dark(#f6f0e7,#1f2422);--sea:light-dark(#1f3b3f,#2f5d63);--coral:light-dark(#bf4f27,#ec7a4d);--pool:light-dark(#2393b1,#5fc3dc);--ok:light-dark(#0f7656,#4fd2a2);--warn:light-dark(#9a5400,#f4b459);--hf:'Tenor Sans',Optima,Candara,sans-serif;--bf:'Montserrat',system-ui,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:light-dark(#fff,#111413);--ink:light-dark(#1c1b19,#efece6);--mut:light-dark(#5f5a53,#a9a39a);--line:light-dark(#e5dfd5,#2e3331);--card:light-dark(#fff,#181c1b);--sand:light-dark(#f6f0e7,#1f2422);--sea:light-dark(#1f3b3f,#2f5d63);--coral:light-dark(#bf4f27,#ec7a4d);--pool:light-dark(#2393b1,#5fc3dc);--ok:light-dark(#0f7656,#4fd2a2);--warn:light-dark(#9a5400,#f4b459);--hf:'Tenor Sans',Optima,Candara,sans-serif;--bf:'Montserrat',system-ui,sans-serif}
+:root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--bf);overflow-x:clip}
 h1,h2,h3{font-family:var(--hf);font-weight:400;line-height:1.1;margin:0}h1,h2{text-transform:uppercase;letter-spacing:.03em}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -89,14 +89,19 @@ input,textarea,select{width:100%;min-height:46px;padding:10px 12px;border:1.5px 
 .day{min-height:54px;border:0;border-radius:10px;background:var(--sand);display:grid;align-content:center;justify-items:center;gap:1px;cursor:pointer;padding:2px;overflow:hidden}
 .day b{font-size:16px}.day small{font-size:13px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .day:disabled{background:transparent;color:var(--mut);cursor:default}.day:disabled b{font-weight:400}
-.day.taken{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 8px);text-decoration:line-through}
+.day.taken{background:repeating-linear-gradient(135deg,transparent 0 6px,#d2c8b8 6px 8px);text-decoration:line-through}
 .day.canout{box-shadow:inset 0 0 0 1.5px var(--pool)}
+.day.outonly{background:linear-gradient(135deg,var(--sand) 0 50%,transparent 50%),repeating-linear-gradient(135deg,transparent 0 6px,#d2c8b8 6px 8px)}
+.day.outonly small{font-size:11px;color:var(--ink)}
+.day.inonly{background:linear-gradient(135deg,transparent 0 50%,var(--sand) 50%),repeating-linear-gradient(135deg,transparent 0 6px,#d2c8b8 6px 8px)}
+.day.outonly.canout,.day.outonly.sel{text-decoration:none}
 .day.in{background:light-dark(#d6eef7,#123a4d);border-radius:4px}
 .day.sel{background:var(--sea);color:#fff}.day.sel small{color:#bfe1f0}
 .day.today b{text-decoration:underline;text-underline-offset:3px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut)}
 .lg::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;background:var(--sand)}
 .lg.tk::before{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--mut) 3px 4px)}.lg.sl::before{background:var(--sea)}
+.lg.ch::before{background:linear-gradient(135deg,var(--sand) 0 50%,transparent 50%),repeating-linear-gradient(135deg,transparent 0 3px,var(--mut) 3px 4px)}
 .guests{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.guests span{font-weight:700}.guests span small{display:block;font-weight:400;color:var(--mut);font-size:14px}
 .stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}
 .stepper button{width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}.stepper output{min-width:34px;text-align:center;font-weight:700;font-size:18px}
@@ -431,7 +436,15 @@ function calGrid(month,mode,m){
     const d=`${y}-${pad(mo+1)}-${pad(i)}`,o=m[d],past=d<t,cls=[];let dis=false,lab='',al=fL(d);
     if(mode==='guest'){
       const canOut=U.ci&&!U.co&&d>U.ci&&freeRange(U.ci,d,m);
-      if(past)dis=true;else if(o&&!canOut&&d!==U.co){cls.push('taken');dis=true;al+=', not available'}
+      const prev=m[add(d,-1)];
+      if(past)dis=true;
+      else if(o&&!canOut&&d!==U.co){
+        // a stay starts here: the morning is still free, so it works as a check-out day
+        if(!prev){cls.push('outonly');al+=', check-out only';lab='<small>Out</small>'}
+        else{cls.push('taken');dis=true;al+=', not available'}
+      }
+      // a stay ends here: free from check-in time
+      if(!past&&!o&&prev&&!cls.includes('sel')&&U.ci!==d&&U.co!==d)cls.push('inonly');
       if(canOut)cls.push('canout');
       if(U.ci===d)cls.push('sel');if(U.co===d)cls.push('sel');if(U.ci&&U.co&&d>U.ci&&d<U.co)cls.push('in');
       if(!o&&!past)lab=`<small>${kk(isWkend(d)?s.weekend:s.weekday)}</small>`;
@@ -453,7 +466,7 @@ function step1(){
   return`<div class="calhead"><button class="ib" data-act="mon" data-dir="-1" aria-label="Previous month"${U.month<=thisMonth()?' disabled':''}>‹</button><b>${fM(U.month)}</b><button class="ib" data-act="mon" data-dir="1" aria-label="Next month"${U.month>=addM(thisMonth(),11)?' disabled':''}>›</button></div>
 ${calGrid(U.month,'guest',m)}
 <p class="hint" aria-live="polite">${esc(hint)}</p>
-<div class="legend"><span class="lg">Free (price per night)</span><span class="lg tk">Booked</span><span class="lg sl">Your dates</span></div>
+<div class="legend"><span class="lg">Free (price per night)</span><span class="lg tk">Booked</span><span class="lg ch">Check-out only</span><span class="lg sl">Your dates</span></div>
 <div class="guests"><span>Guests${+s.freeKidAge?`<small>Age ${+s.freeKidAge+1} and up</small>`:''}</span><div class="stepper"><button data-act="gc" data-dir="-1" aria-label="Fewer guests">−</button><output>${U.guests}</output><button data-act="gc" data-dir="1" aria-label="More guests">+</button></div></div>
 ${+s.freeKidAge?`<div class="guests"><span>Kids<small>Age ${esc(s.freeKidAge)} and under, free</small></span><div class="stepper"><button data-act="kc" data-dir="-1" aria-label="Fewer kids">−</button><output>${U.kids}</output><button data-act="kc" data-dir="1" aria-label="More kids">+</button></div></div>`:''}
 <p class="fine">The price covers ${esc(s.baseGuests)} guests; each extra guest is ${inr(s.extraGuest)} a night. Up to ${esc(s.maxGuests)} people in total.</p>
@@ -621,6 +634,7 @@ document.addEventListener('click',async e=>{
     const d=el.dataset.d,m=occ(true);U.hint='';
     if(U.ci&&!U.co&&d>U.ci&&freeRange(U.ci,d,m)){U.co=d;if(nightsOf(U.ci,d)<(+s.minNights||1)){U.co=null;U.hint=`The minimum stay is ${s.minNights} nights.`}}
     else if(!m[d]){if(U.ci&&!U.co&&d>U.ci)U.hint='Some nights in between are booked, so this is your new check-in date.';U.ci=d;U.co=null}
+    else U.hint=`${fD(d)} is booked from ${s.checkinTime}, but you can check out that morning. Tap your check-in date first.`;
     renderBook();return}
   if(a==='gc'){U.guests=Math.min(Math.max(1,U.guests+ +el.dataset.dir),Math.max(1,(+s.maxGuests||1)-U.kids));renderBook();return}
   if(a==='kc'){U.kids=Math.min(Math.max(0,U.kids+ +el.dataset.dir),Math.max(0,(+s.maxGuests||1)-U.guests));renderBook();return}
