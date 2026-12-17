@@ -4,6 +4,6 @@
 // Find them in Supabase: Project Settings -> API (Project URL, Publishable key).
 // Leave them empty and the page shows "online booking is not switched on yet".
 window.BP_CONFIG = {
-  url: '',
-  key: ''
+  url: 'https://wjanltrvnnbolmkzpezy.supabase.co',
+  key: 'sb_publishable_cYr9UazUQSpGWJivgJsZwg_NkBDxTLw'
 };
