@@ -1,0 +1,6 @@
+data/
+*.bookings.json
+bookings*.json
+import-bookings.sql
+node_modules/
+.DS_Store

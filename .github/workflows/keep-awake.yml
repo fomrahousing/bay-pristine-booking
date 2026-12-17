@@ -1,0 +1,21 @@
+# Free Supabase projects pause after a week without activity.
+# This asks the database for the taken nights once a day so the live site never pauses.
+# It reads the public URL and publishable key from site/config.js: no secrets needed.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '17 3 * * *'   # every day, 08:47 IST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping the database
+        run: |
+          URL=$(sed -n "s/^ *url: *'\(.*\)',\{0,1\}$/\1/p" site/config.js)
+          KEY=$(sed -n "s/^ *key: *'\(.*\)',\{0,1\}$/\1/p" site/config.js)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "site/config.js has no Supabase URL yet; nothing to ping."; exit 0; fi
+          curl -fsS -X POST "$URL/rest/v1/rpc/busy" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' -o /dev/null -w "HTTP %{http_code}\n"
