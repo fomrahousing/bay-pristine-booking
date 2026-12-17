@@ -34,6 +34,9 @@ which is public. Do not commit `bookings.json` or generated import files (`.giti
    **South Asia (Mumbai)**, Free plan. Save the database password in a password manager.
 2. **SQL Editor** → New query → paste all of `supabase/schema.sql` → Run.
 3. New query → paste `supabase/seed-settings.sql` → Run. (Loads prices, texts, FAQ, photos list.)
+   Then paste `supabase/calendar-sync.sql` → Run (calendar sync with Booking.com, Airbnb, Agoda;
+   needs the `ical-sync` Edge Function from `supabase/functions/ical-sync`, deployed with JWT
+   verification off).
 4. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
 5. **Authentication → Users → Add user → Create new user**: the owner's email and a strong
    password, tick **Auto Confirm User**. Repeat for each team member who needs Admin.
@@ -98,6 +101,21 @@ Admin → **+ Add a booking** so the calendar stays the single source of truth.
 - Forgotten password: Supabase → Authentication → Users → the user → **Send password recovery**.
   The link opens the site and asks for a new password.
 - Photos uploaded in Settings go to the public Supabase Storage bucket `media`.
+
+## Calendar sync (Booking.com, Airbnb, Agoda)
+
+- **Our calendar out:** `https://<your-site>/calendar.ics` lists every booked night (no names or
+  phones) as "Not available". Paste this link into each site's calendar import
+  (Booking.com: Rates & Availability → Sync calendars; Airbnb: Calendar → Availability → Connect
+  calendars; Agoda: YCS → Calendar → iCal). Built by `functions/calendar.ics.js` (Cloudflare
+  Pages Function) from `busy()`; cached for 5 minutes.
+- **Their calendars in:** copy each site's export link into Admin → Settings → Calendar sync.
+  Supabase re-reads every link every 15 minutes (pg_cron → Edge Function `ical-sync`); **Sync now**
+  does it at once. Their bookings appear as blocked nights ("Booked on another site"). Removing a
+  link frees those nights. If an imported night overlaps a confirmed booking, the feed's status
+  says "Double booking with …".
+- Each site reads our link on its own schedule (often 30 minutes to a few hours), so keep a
+  last-minute booking from another site in mind for that window.
 
 ## Code notes
 

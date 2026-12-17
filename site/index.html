@@ -116,6 +116,7 @@ input,textarea,select{width:100%;min-height:46px;padding:10px 12px;border:1.5px 
 .qr{background:#fff;border-radius:14px;padding:10px;width:200px;max-width:100%;justify-self:center;display:grid;gap:6px;text-align:center;color:#0f1e29;box-shadow:0 0 0 1.5px var(--line)}
 .qr svg,.qr img{width:100%;height:auto;display:block}.qr small{font-size:13px}
 .howto{margin:0;padding-left:20px;display:grid;gap:6px}
+.feedurl{overflow-wrap:anywhere;color:var(--mut)}
 .idrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--sand);border-radius:12px}.idrow span{color:var(--mut);font-size:14px;min-width:96px}.idrow b{margin-right:auto;overflow-wrap:anywhere}
 .ids{display:grid;gap:8px}
 .done{display:grid;gap:14px;justify-items:center;text-align:center;padding:10px 0}
@@ -275,7 +276,7 @@ async function load(kind){
       const[a,b]=await Promise.all([sb.from('bookings').select('*'),sb.from('blocks').select('*')]);
       if(a.error)throw a.error;if(b.error)throw b.error;
       a.data.forEach(r=>{const x=fromRow(r);bk[x.code]=x});
-      b.data.forEach(r=>{bl[r.day]={date:r.day,note:r.note||'',createdAt:Date.parse(r.created_at)}});
+      b.data.forEach(r=>{bl[r.day]={date:r.day,note:r.note||'',source:r.source||'',createdAt:Date.parse(r.created_at)}});
     }else{
       const r=await sb.rpc('busy');if(r.error)throw r.error;
       (r.data||[]).forEach((x,i)=>{if(x.kind==='blocked')bl[x.checkin]={date:x.checkin};else bk['_'+i]={code:'_'+i,checkin:x.checkin,checkout:x.checkout,status:x.kind,createdAt:Date.now()}});
@@ -327,7 +328,7 @@ const saveSettings=o=>write(()=>sb.from('settings').upsert({id:1,data:o,updated_
 const putBooking=b=>write(()=>sb.from('bookings').upsert(toRow(b)),()=>{S.bookings[b.code]=b});
 const patchBooking=(c,p)=>{const b={...S.bookings[c],...p};return write(()=>sb.from('bookings').update(toRow(b)).eq('code',c),()=>{S.bookings[c]=b})};
 const delBooking=c=>write(()=>sb.from('bookings').delete().eq('code',c),()=>{delete S.bookings[c]});
-const putBlock=(d,note)=>{const o={date:d,note,createdAt:Date.now()};return write(()=>sb.from('blocks').upsert({day:d,note:note||''}),()=>{S.blocks[d]=o})};
+const putBlock=(d,note)=>{const o={date:d,note,source:'',createdAt:Date.now()};return write(()=>sb.from('blocks').upsert({day:d,note:note||''}),()=>{S.blocks[d]=o})};
 const delBlock=d=>write(()=>sb.from('blocks').delete().eq('day',d),()=>{delete S.blocks[d]});
 async function requestBooking(b){
   if(S.mode==='starting'){errMsg('Still loading. Please try again in a moment.');return null}
@@ -528,7 +529,7 @@ function renderAdmin(kind){
   const box=$('#a-body');
   if(U.tab==='requests'){if(U.form&&kind!=='nav'&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#mform'))return;box.innerHTML=(U.form?bkForm():'')+reqList()}
   else if(U.tab==='calendar'){if(document.activeElement&&document.activeElement.id==='blk-note'&&kind!=='nav')return;box.innerHTML=admCal()}
-  else if(kind==='nav'||kind==='form'||(!U.dirty&&kind!=='bookings')||!U.draft){if(!U.dirty||!U.draft)U.draft=structuredClone(settings());box.innerHTML=setForm()}
+  else if(kind==='nav'||kind==='form'||(!U.dirty&&kind!=='bookings')||!U.draft){if(!U.dirty||!U.draft)U.draft=structuredClone(settings());box.innerHTML=setForm();renderFeeds();loadFeeds()}
   if(U.flash){const c=document.getElementById('bk-'+U.flash);if(c){c.scrollIntoView({behavior:motion(),block:'center'});setTimeout(()=>c.classList.remove('flash'),2400)}U.flash=null}
 }
 function reqList(){
@@ -593,7 +594,7 @@ function dayInfo(m){
   if(!U.sel)return'<h3>Pick a date</h3><p class="hint">Tap a date to see who is staying, or block a night for a direct booking or maintenance. Blocked nights disappear from the guest calendar.</p>';
   const o=m[U.sel],h=`<h3>${fL(U.sel)}</h3>`;
   if(!o)return U.sel<today()?h+'<p class="hint">No booking on this past date.</p>':h+`<p>Free.</p><button class="btn" data-act="madd" data-d="${U.sel}">Add a booking from this date</button><label for="blk-note">Or block it <span class="opt">Reason, optional</span><input id="blk-note" placeholder="Maintenance, family use"></label><button class="btn sea" data-act="block">Block this night</button>`;
-  if(o.t==='blocked')return h+`<p>Blocked${o.k.note?': '+esc(o.k.note):''}.</p><button class="btn alt" data-act="unblock">Unblock</button>`;
+  if(o.t==='blocked')return(o.k.source||'').startsWith('ical:')?h+`<p>Booked on another site${o.k.note?': '+esc(o.k.note):''}.</p><p class="hint">Added by calendar sync. It frees up by itself when the booking is cancelled on that site.</p>`:h+`<p>Blocked${o.k.note?': '+esc(o.k.note):''}.</p><button class="btn alt" data-act="unblock">Unblock</button>`;
   const b=o.b;return h+`<p><b>${esc(b.name)}</b> (${esc(b.code)})<br>${fD(b.checkin)} → ${fD(b.checkout)} · ${esc(who(b.guests,b.kids))}<br>${b.status==='confirmed'?'Confirmed':'Waiting for payment check'}</p><button class="btn alt" data-act="open" data-c="${esc(b.code)}">Open booking</button>`;
 }
 function setForm(){
@@ -612,8 +613,30 @@ ${f('depositNote','Deposit refund terms shown to guests')}
 <fieldset><legend>Questions guests ask</legend>${(d.faq||[]).map((x,i)=>`<div class="faqrow"><label for="fq-${i}">Question<input id="fq-${i}" data-fq="${i}" data-k="q" value="${esc(x.q)}"></label><label for="fa-${i}">Answer<textarea id="fa-${i}" data-fq="${i}" data-k="a" rows="2">${esc(x.a)}</textarea></label><button class="mini" data-act="fqd" data-i="${i}">Remove question</button></div>`).join('')}<button class="btn alt" data-act="fqa">Add a question</button></fieldset>
 <fieldset><legend>Contact and WhatsApp</legend><div class="g2">${f('ownerWhatsapp','Your WhatsApp number','tel','placeholder="98xxx xxxxx"')}${f('phone','Phone number shown on the page','tel')}${f('instagram','Instagram handle','text','placeholder="yourhandle"')}${f('replyTime','When you reply')}</div>
 ${t('tplGuest','Confirmation sent to the guest',7,ph)}${t('tplGroup','Post for your team group',5)}${t('tplOwner','Message guests send you after paying',5)}${t('tplReject','Message when you reject a request',3)}</fieldset>
+<fieldset><legend>Calendar sync (Booking.com, Airbnb, Agoda)</legend><div id="ical"></div></fieldset>
 
 <div class="savebar"><span id="dirty" class="${U.dirty?'dirty':''}">${U.dirty?'Unsaved changes':'All changes saved'}</span><button class="btn" data-act="save">Save settings</button></div>`;
+}
+async function loadFeeds(){
+  if(!sb||!S.admin||!$('#ical'))return;
+  const r=await sb.from('ical_feeds').select('*').order('id');
+  U.feeds=r.error?null:r.data;U.feedErr=!!r.error;renderFeeds();
+}
+function renderFeeds(){
+  const box=$('#ical');if(!box)return;
+  if(U.feedErr){box.innerHTML='<p class="hint">Calendar sync is not set up in the database yet (run supabase/calendar-sync.sql).</p>';return}
+  const exp=location.origin+'/calendar.ics',bad=t=>/Double booking|Could not/.test(t||'');
+  box.innerHTML=`<p class="hint"><b>1.</b> Give this link to Booking.com, Airbnb and Agoda (look for "Sync calendars" or "Import calendar"). It lists taken nights only, with no guest details.</p>
+<div class="idrow"><span>Your calendar link</span><b>${esc(exp)}</b><button class="mini" data-act="copy" data-t="${esc(exp)}">Copy</button></div>
+<p class="hint"><b>2.</b> Paste each site's own calendar link below (from its "Export calendar" option; it usually ends in .ics). Nights booked there are blocked here every 15 minutes.</p>
+${U.feeds?U.feeds.map(f=>`<div class="faqrow"><b>${esc(f.name)}</b><small class="feedurl">${esc(f.url)}</small><small class="${bad(f.last_status)?'err':''}">${f.last_sync?`Synced ${ago(Date.parse(f.last_sync))}: ${esc(f.last_status)}`:'Not synced yet'}</small><button class="mini" data-act="ifdel" data-id="${esc(f.id)}">Remove link</button></div>`).join(''):'<p class="hint">Loading…</p>'}
+<div class="g2"><label for="if-name">Site<input id="if-name" placeholder="Booking.com" maxlength="40" autocomplete="off"></label><label for="if-url">Its calendar link<input id="if-url" type="url" placeholder="https://…" autocomplete="off"></label></div>
+<div class="row"><button class="btn alt" data-act="ifadd">Add link</button><button class="btn alt" data-act="isync">Sync now</button></div>`;
+}
+async function syncFeeds(){
+  const r=await sb.functions.invoke('ical-sync',{body:{}});
+  toast(r.error?'Sync failed. Please try again in a minute.':'Calendars synced.');
+  await loadFeeds();load('all');
 }
 function markDirty(){U.dirty=true;const e=$('#dirty');if(e){e.textContent='Unsaved changes';e.className='dirty'}}
 
@@ -628,6 +651,19 @@ document.addEventListener('click',async e=>{
   if(a==='lbopen'){lbOpen(+el.dataset.i,el);return}
   if(a==='lbclose'){lbClose();return}
   if(a==='lbnav'){const sc=$('#lbs');sc.scrollBy({left:sc.clientWidth*+el.dataset.dir,behavior:motion()});return}
+  if(a==='ifadd'){
+    const n=$('#if-name').value.trim(),u=$('#if-url').value.trim();
+    if(!n)return toast('Type the site name, like Booking.com.');
+    if(!/^https:\/\/\S+$/.test(u))return toast('Paste the full calendar link. It starts with https://');
+    el.disabled=true;const r=await sb.from('ical_feeds').insert({name:n,url:u});el.disabled=false;
+    if(r.error)return toast('Could not save the link.');
+    toast('Link saved. Syncing…');await syncFeeds();return}
+  if(a==='ifdel'){
+    if(!confirm('Remove this link? The nights it blocked become free again.'))return;
+    const r=await sb.from('ical_feeds').delete().eq('id',+el.dataset.id);
+    if(r.error)return toast('Could not remove the link.');
+    toast('Link removed.');await loadFeeds();load('all');return}
+  if(a==='isync'){el.disabled=true;el.textContent='Syncing…';await syncFeeds();return}
   if(a==='copy'){try{await navigator.clipboard.writeText(el.dataset.t);toast('Copied')}catch(x){toast('Copy is blocked here. Press and hold the text to copy it.')}return}
   if(a==='mon'){U.month=addM(U.month,+el.dataset.dir);renderBook();return}
   if(a==='pick'){
