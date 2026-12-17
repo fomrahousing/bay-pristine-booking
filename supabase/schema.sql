@@ -141,7 +141,7 @@ declare
   gst_pct  numeric := coalesce((s ->> 'gstPct')::numeric, 18);
   dep      numeric := coalesce((s ->> 'deposit')::numeric, 5000);
   min_n    int := greatest(1, coalesce((s ->> 'minNights')::int, 1));
-  room numeric; extra numeric; sub numeric; gst numeric; total numeric; adv numeric; bal numeric;
+  room numeric; extra numeric; food_amt numeric; sub numeric; gst numeric; total numeric; adv numeric; bal numeric;
   v_code   text := upper(coalesce(p ->> 'code', ''));
   prefix   text;
   b        jsonb;
@@ -219,7 +219,8 @@ begin
   end loop;
   room     := wk * weekday + we * weekend;
   extra    := greatest(0, g - base_g) * extra_g * n;
-  sub      := room + extra;
+  food_amt := case when food then coalesce((s ->> 'foodPrice')::numeric, 0) * g * n else 0 end;
+  sub      := room + extra + food_amt;
   gst      := round(sub * gst_pct / 100);
   total    := sub + gst;
   -- nothing is received yet: the team records payments in Admin after agreeing them on WhatsApp
@@ -238,7 +239,7 @@ begin
 
   b := jsonb_build_object(
     'nights', n, 'guests', g, 'kids', kids, 'pets', 0, 'food', food, 'notes', notes, 'utr', utr,
-    'subtotal', sub, 'gst', gst, 'total', total, 'deposit', dep, 'advance', adv, 'balance', bal,
+    'foodAmount', food_amt, 'subtotal', sub, 'gst', gst, 'total', total, 'deposit', dep, 'advance', adv, 'balance', bal,
     'dueBy', '', 'type', 'paid');
 
   insert into public.bookings (code, status, checkin, checkout, name, phone, data)

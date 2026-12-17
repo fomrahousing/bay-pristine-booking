@@ -92,7 +92,7 @@ insert into public.settings (id, data) values (1, $set${
   },
   {
    "q": "Is food available?",
-   "a": "Yes, at ₹1,000 per person per day plus 18% GST, charged separately. Tick the food option when you book."
+   "a": "Yes, at ₹1,000 per person per day plus 18% GST, for each guest aged 6 and up. Tick the food option when you pick your dates and it is added to the total."
   },
   {
    "q": "Can we cook?",
