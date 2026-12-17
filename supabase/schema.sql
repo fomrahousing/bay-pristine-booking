@@ -6,7 +6,7 @@
 --   Guests (not signed in, the "anon" role):
 --     * read the settings (they are the public page content: prices, texts, photos)
 --     * call busy()            -> which nights are taken, dates only, no names or phones
---     * call request_booking() -> creates a *pending* request; the price is recomputed here
+--     * call request_booking() -> creates a *pending* request (no payment); the price is recomputed here
 --   Admins (signed in with Supabase Auth AND listed in public.admins):
 --     * read and change bookings, blocks and settings, upload photos
 --   Nobody else can read guest names or phone numbers.
@@ -140,10 +140,8 @@ declare
   extra_g  numeric := coalesce((s ->> 'extraGuest')::numeric, 1000);
   gst_pct  numeric := coalesce((s ->> 'gstPct')::numeric, 18);
   dep      numeric := coalesce((s ->> 'deposit')::numeric, 5000);
-  dep_now  boolean := coalesce(s ->> 'depositWhen', 'advance') = 'advance';
-  adv_pct  numeric := coalesce((s ->> 'advancePct')::numeric, 100);
   min_n    int := greatest(1, coalesce((s ->> 'minNights')::int, 1));
-  room numeric; extra numeric; sub numeric; gst numeric; total numeric; stay_adv numeric; adv numeric; bal numeric;
+  room numeric; extra numeric; sub numeric; gst numeric; total numeric; adv numeric; bal numeric;
   v_code   text := upper(coalesce(p ->> 'code', ''));
   prefix   text;
   b        jsonb;
@@ -183,8 +181,9 @@ begin
   if char_length(ph_d) < 10 or char_length(ph_d) > 13 or char_length(ph) > 30 then
     raise exception 'Please enter a WhatsApp number with at least 10 digits.' using errcode = 'BPBAD';
   end if;
-  if utr !~ '^[A-Za-z0-9]{8,30}$' then
-    raise exception 'Please paste the UPI reference number from your payment receipt (usually 12 digits).' using errcode = 'BPBAD';
+  -- No payment at booking time: payment is agreed on WhatsApp. A UPI reference is optional.
+  if utr <> '' and utr !~ '^[A-Za-z0-9]{8,30}$' then
+    raise exception 'That UPI reference does not look right.' using errcode = 'BPBAD';
   end if;
   if char_length(notes) > 1000 then
     raise exception 'Please keep the note under 1,000 characters.' using errcode = 'BPBAD';
@@ -223,9 +222,9 @@ begin
   sub      := room + extra;
   gst      := round(sub * gst_pct / 100);
   total    := sub + gst;
-  stay_adv := round(total * adv_pct / 100);
-  adv      := stay_adv + case when dep_now then dep else 0 end;
-  bal      := total - stay_adv + case when dep_now then 0 else dep end;
+  -- nothing is received yet: the team records payments in Admin after agreeing them on WhatsApp
+  adv      := 0;
+  bal      := total + dep;
 
   -- booking code: keep the one the guest saw on the payment screen if it is free
   if v_code !~ '^[A-Z0-9]{1,6}-[0-9]{3,8}$' or exists (select 1 from public.bookings x where x.code = v_code) then

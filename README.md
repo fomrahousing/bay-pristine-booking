@@ -1,8 +1,9 @@
 # Bay Pristine booking website
 
 Direct booking site for **Fomra Bay Pristine**, a two-bedroom pool villa on ECR, Chennai.
-Guests pick dates, see the price, pay by UPI and send their UPI reference. The team confirms
-requests, sends WhatsApp messages and manages the calendar at `/#admin`.
+Guests pick dates, see the price and send a booking request (no payment on the site). The team
+agrees payment with the guest on WhatsApp, confirms the request, records what was received and
+manages the calendar at `/#admin`.
 
 | Part | Where |
 |---|---|
@@ -72,20 +73,16 @@ Workers & Pages → Create → Pages → **Connect to Git** → pick this reposi
 Framework preset **None**, Build command **empty**, Build output directory **`site`** → Save and Deploy.
 The project name becomes the `*.pages.dev` address. Every push to `main` redeploys.
 
-### 5. Before telling anyone: replace the samples
+### 5. Before telling anyone: check the texts
 
-Sign in at `https://<your-site>/#admin` → **Settings**:
-
-- **UPI ID** (or upload the business QR). It is a deliberate fake, `yourname@okbank`, until then,
-  and the guest page shows a "sample payment details" warning while it is.
-- **House rules** and the **cancellation** FAQ answer.
-- **Deposit refund days** (price list says 2 days after check-out; recent WhatsApp posts say 1).
-- Check the **booking WhatsApp number** (99419 82000) is really on WhatsApp.
+Sign in at `https://<your-site>/#admin` → **Settings** and check the house rules and the
+**cancellation** FAQ answer, and that the **booking WhatsApp number** (99419 82000) is really on
+WhatsApp. Payment is not taken on the site: the team shares payment details on WhatsApp.
 
 ### 6. Test on a real phone
 
-Booking from date pick to "Request sent"; Admin confirm; both WhatsApp messages; scan the QR with
-a real UPI app and pay ₹1 to the real UPI ID; overlapping dates refused; signed-out visitors can't
+Booking from date pick to "Request sent"; Admin confirm, then Edit to record the amount received;
+both WhatsApp messages; overlapping dates refused; signed-out visitors can't
 see guest details; Admin login; settings save and show on the guest page; photo upload;
 360 px phone width; dark mode.
 

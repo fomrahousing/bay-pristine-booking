@@ -1,7 +1,7 @@
 -- Starting settings for the guest page (from the handover's data/settings.json).
 -- Run once after schema.sql. It does nothing if settings already exist,
 -- so it never overwrites what you later save in Admin -> Settings.
--- upiId is a deliberate fake: set the real one in Admin -> Settings before launch.
+-- Guests pay after the team confirms on WhatsApp, so there is no UPI ID here.
 
 insert into public.settings (id, data) values (1, $set${
  "name": "Bay Pristine",
@@ -66,7 +66,7 @@ insert into public.settings (id, data) values (1, $set${
  "rules": [
   "Every adult shows a valid photo ID at check-in",
   "No loud music after 10 PM",
-  "Tell us before inviting visitors",
+  "No visitors allowed",
   "Children must be watched near the pool at all times"
  ],
  "faq": [
@@ -112,10 +112,10 @@ insert into public.settings (id, data) values (1, $set${
   },
   {
    "q": "How do I pay?",
-   "a": "The full amount, including the ₹5,000 refundable deposit, is paid by UPI when you book."
+   "a": "Send a booking request here. We will message you on WhatsApp to confirm your dates and share the payment details."
   }
  ],
- "upiId": "yourname@okbank",
+ "upiId": "",
  "payeeName": "Bay Pristine",
  "gpayNumber": "",
  "qrMode": "auto",
@@ -246,7 +246,7 @@ insert into public.settings (id, data) values (1, $set${
    "group": "Other amenities"
   }
  ],
- "tplOwner": "Hi, I have sent a booking request for {villa}.\nBooking: {code}\n{checkin} to {checkout} ({nights} nights), {guests} guests\nPaid ₹{advance}, UPI ref {utr}\nName: {name}",
+ "tplOwner": "Hi, I have sent a booking request for {villa}.\nBooking: {code}\n{checkin} to {checkout} ({nights} nights), {guests} guests\nTotal with GST: ₹{total}\nName: {name}",
  "tplGuest": "Hi {name}, your booking at {villa} is confirmed ✅\nBooking: {code}\nCheck-in: {checkin}, from {checkinTime}\nCheck-out: {checkout}, by {checkoutTime}\nGuests: {guests} · Food: {food}\nTotal with GST: ₹{total}\nPaid: ₹{advance}{dueLine}\nSecurity deposit: ₹{deposit}, refunded within 2 days of check-out if there is no damage\nLocation: {maps}\nSee you soon!",
  "tplGroup": "{name}\n{phone}\nCheck in: {checkin} - {checkinTime}\nCheck out: {checkout} - {checkoutTime}\nGuests: {guests}\nPets: {pets}\nFood: {food}\nTotal: ₹{total}\nSecurity deposit: ₹{deposit}. {depositNote}\nAmount received: ₹{advance}{dueLine}\nBooking: {code}",
  "tplReject": "Hi {name}, about your booking request {code} ({checkin} to {checkout}): we could not confirm it yet. Please reply here so we can sort it out.",
