@@ -217,6 +217,8 @@ const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1
 const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const addM=(s,n)=>{const d=pd(s);d.setDate(1);d.setMonth(d.getMonth()+n);return ds(d)};
 const today=()=>ds(new Date());
+function outMin(){const m=String(settings().checkoutTime||'11:00 AM').match(/(\d{1,2})(?::(\d{2}))?\s*([AaPp])?/);if(!m)return 660;let h=+m[1];if(m[3]){h%=12;if(/p/i.test(m[3]))h+=12}return h*60+(+m[2]||0)}
+function isUpcoming(b){if(!b||b.status!=='confirmed')return false;const t=today();if(b.checkout>t)return true;if(b.checkout<t)return false;const n=new Date();return n.getHours()*60+n.getMinutes()<outMin()}
 const thisMonth=()=>today().slice(0,8)+'01';
 const nightsOf=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const fD=s=>pd(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
@@ -534,7 +536,7 @@ function renderAdmin(kind){
 }
 function reqList(){
   const t=today(),all=Object.values(S.bookings).filter(b=>b&&b.code);
-  const g={pending:all.filter(b=>b.status==='pending').sort((a,b)=>a.createdAt-b.createdAt),upcoming:all.filter(b=>b.status==='confirmed'&&b.checkout>=t).sort((a,b)=>a.checkin<b.checkin?-1:1)};
+  const g={pending:all.filter(b=>b.status==='pending').sort((a,b)=>a.createdAt-b.createdAt),upcoming:all.filter(isUpcoming).sort((a,b)=>a.checkin<b.checkin?-1:1)};
   g.past=all.filter(b=>!g.pending.includes(b)&&!g.upcoming.includes(b)).sort((a,b)=>a.checkin>b.checkin?-1:1);
   const names={pending:'To check',upcoming:'Upcoming',past:'Past and cancelled'};
   const list=g[U.filter]||[];
@@ -719,14 +721,14 @@ document.addEventListener('click',async e=>{
     const prev=U.form.mode==='edit'?S.bookings[code]:null,total=N('total'),dep=N('deposit'),adv=N('advance');
     const b={...(prev||{}),code,name:String(d.name).trim(),phone:String(d.phone||'').trim(),checkin:d.checkin,checkout:d.checkout,nights:nightsOf(d.checkin,d.checkout),guests:Math.max(1,N('guests')),kids:N('kids'),pets:N('pets'),food:!!d.food,type:d.type||'paid',total,deposit:dep,advance:adv,balance:Math.max(0,total+dep-adv),dueBy:/^\d{4}-\d{2}-\d{2}$/.test(d.dueBy||'')?d.dueBy:'',notes:String(d.notes||'').trim(),utr:prev&&prev.utr||'',status:prev&&prev.status||'confirmed',source:prev&&prev.source||'manual',createdAt:prev&&prev.createdAt||Date.now()};
     el.disabled=true;
-    if(await putBooking(b)){U.form=null;U.filter=b.status==='pending'?'pending':b.checkout>=today()&&b.status==='confirmed'?'upcoming':'past';U.flash=code;renderAdmin('nav');toast(prev?'Booking updated.':'Booking added. The dates are now blocked.')}else el.disabled=false;
+    if(await putBooking(b)){U.form=null;U.filter=b.status==='pending'?'pending':isUpcoming(b)?'upcoming':'past';U.flash=code;renderAdmin('nav');toast(prev?'Booking updated.':'Booking added. The dates are now blocked.')}else el.disabled=false;
     return}
   if(a==='mpaid'){const b=S.bookings[c];if(!b)return;if(await patchBooking(c,{advance:(+b.total||0)+(+b.deposit||0),balance:0})){U.ask=null;renderAdmin('nav');toast('Marked as fully paid.')}return}
   if(a==='amon'){U.amonth=addM(U.amonth,+el.dataset.dir);renderAdmin('nav');return}
   if(a==='apick'){U.sel=el.dataset.d;renderAdmin('nav');return}
   if(a==='block'){const n=$('#blk-note');if(await putBlock(U.sel,n?n.value.trim():''))toast('Night blocked.');renderAdmin('nav');return}
   if(a==='unblock'){if(await delBlock(U.sel))toast('Night unblocked.');renderAdmin('nav');return}
-  if(a==='open'){U.tab='requests';const b=S.bookings[c];U.filter=b.status==='pending'?'pending':b.checkout>=today()&&b.status==='confirmed'?'upcoming':'past';U.flash=c;renderAdmin('nav');return}
+  if(a==='open'){U.tab='requests';const b=S.bookings[c];U.filter=b.status==='pending'?'pending':isUpcoming(b)?'upcoming':'past';U.flash=c;renderAdmin('nav');return}
   if(a==='fqa'){U.draft.faq=[...(U.draft.faq||[]),{q:'',a:''}];markDirty();renderAdmin('form');const i=$(`#fq-${U.draft.faq.length-1}`);if(i)i.focus();return}
   if(a==='fqd'){U.draft.faq.splice(+el.dataset.i,1);markDirty();renderAdmin('form');return}
   if(a==='phd'){U.draft.photos.splice(+el.dataset.i,1);markDirty();renderAdmin('form');return}
