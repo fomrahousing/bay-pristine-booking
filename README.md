@@ -112,6 +112,10 @@ Admin → **+ Add a booking** so the calendar stays the single source of truth.
   (Booking.com: Rates & Availability → Sync calendars; Airbnb: Calendar → Availability → Connect
   calendars; Agoda: Calendar connections with other sites → Connect calendars). Both are built
   from `busy()` and cached for 5 minutes.
+- **Agoda** only accepts calendar links it has approved. Agoda support was asked on 29 Dec 2026 to
+  approve `https://wjanltrvnnbolmkzpezy.supabase.co/functions/v1/calendar/ical/bay-pristine.ics`
+  (the `calendar` function answers on any path below `/functions/v1/calendar/`). Keep that exact
+  link working: a different one would need approving again.
 - **Their calendars in:** copy each site's export link into Admin → Settings → Calendar sync.
   Supabase re-reads every link every 15 minutes (pg_cron → Edge Function `ical-sync`); **Sync now**
   does it at once. Their bookings appear as blocked nights ("Booked on another site"). Removing a
