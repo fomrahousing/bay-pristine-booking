@@ -627,7 +627,7 @@ async function loadFeeds(){
 function renderFeeds(){
   const box=$('#ical');if(!box)return;
   if(U.feedErr){box.innerHTML='<p class="hint">Calendar sync is not set up in the database yet (run supabase/calendar-sync.sql).</p>';return}
-  const exp=location.origin+'/calendar.ics',bad=t=>/Double booking|Could not/.test(t||'');
+  const exp=CFG.url+'/functions/v1/calendar/bay-pristine.ics',bad=t=>/Double booking|Could not/.test(t||'');
   box.innerHTML=`<p class="hint"><b>1.</b> Give this link to Booking.com, Airbnb and Agoda (look for "Sync calendars" or "Import calendar"). It lists taken nights only, with no guest details.</p>
 <div class="idrow"><span>Your calendar link</span><b>${esc(exp)}</b><button class="mini" data-act="copy" data-t="${esc(exp)}">Copy</button></div>
 <p class="hint"><b>2.</b> Paste each site's own calendar link below (from its "Export calendar" option; it usually ends in .ics). Nights booked there are blocked here every 15 minutes.</p>

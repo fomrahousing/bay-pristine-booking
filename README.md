@@ -104,11 +104,14 @@ Admin → **+ Add a booking** so the calendar stays the single source of truth.
 
 ## Calendar sync (Booking.com, Airbnb, Agoda)
 
-- **Our calendar out:** `https://<your-site>/calendar.ics` lists every booked night (no names or
+- **Our calendar out:** `https://<project>.supabase.co/functions/v1/calendar/bay-pristine.ics`
+  (Edge Function `calendar`, JWT verification off) is the link to give other sites: Cloudflare
+  refuses some of their servers with error 1010, Supabase does not. `https://<your-site>/calendar.ics`
+  is the same calendar. Both list every booked night (no names or
   phones) as "Not available". Paste this link into each site's calendar import
   (Booking.com: Rates & Availability → Sync calendars; Airbnb: Calendar → Availability → Connect
-  calendars; Agoda: YCS → Calendar → iCal). Built by `functions/calendar.ics.js` (Cloudflare
-  Pages Function) from `busy()`; cached for 5 minutes.
+  calendars; Agoda: Calendar connections with other sites → Connect calendars). Both are built
+  from `busy()` and cached for 5 minutes.
 - **Their calendars in:** copy each site's export link into Admin → Settings → Calendar sync.
   Supabase re-reads every link every 15 minutes (pg_cron → Edge Function `ical-sync`); **Sync now**
   does it at once. Their bookings appear as blocked nights ("Booked on another site"). Removing a
