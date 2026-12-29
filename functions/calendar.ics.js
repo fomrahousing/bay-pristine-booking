@@ -54,3 +54,9 @@ export async function onRequestGet({ request, env }) {
     },
   });
 }
+
+// Some sites check the link with a HEAD request before importing it.
+export async function onRequestHead(ctx) {
+  const r = await onRequestGet(ctx);
+  return new Response(null, { status: r.status, headers: r.headers });
+}
